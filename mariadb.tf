@@ -1,6 +1,8 @@
+# Deployment (MariaDB)
 resource "kubernetes_deployment" "mariadb" {
   metadata {
-    name = "mariadb"
+    name      = "mariadb"
+    namespace = "default"
   }
 
   spec {
@@ -22,7 +24,7 @@ resource "kubernetes_deployment" "mariadb" {
       spec {
         container {
           name  = "mariadb"
-          image = "mariadb"
+          image = "mariadb:latest" # Gunakan tag image yang spesifik
 
           port {
             container_port = 3306
@@ -30,6 +32,7 @@ resource "kubernetes_deployment" "mariadb" {
 
           env {
             name = "MARIADB_ROOT_PASSWORD"
+
             value_from {
               secret_key_ref {
                 name = "mariadb-secret"
@@ -40,7 +43,7 @@ resource "kubernetes_deployment" "mariadb" {
 
           env {
             name  = "MARIADB_DATABASE"
-            value = "enjel"
+            value = "ulabs"
           }
 
           volume_mount {
@@ -51,15 +54,21 @@ resource "kubernetes_deployment" "mariadb" {
 
         volume {
           name = "mariadb-storage"
+
+          persistent_volume_claim {
+            claim_name = "mariadb-pvc"
+          }
         }
       }
     }
   }
 }
 
+# Service (MariaDB)
 resource "kubernetes_service" "mariadb" {
   metadata {
-    name = "mariadb-service"
+    name      = "mariadb-service"
+    namespace = "default"
   }
 
   spec {
@@ -68,10 +77,11 @@ resource "kubernetes_service" "mariadb" {
     }
 
     port {
-     port        = 3306
+      port        = 3306
       target_port = 3306
+      node_port   = 30036 # Tentukan NodePort untuk akses eksternal
     }
 
-    cluster_ip = "None"
+    type = "NodePort"
   }
 }
