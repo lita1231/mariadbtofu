@@ -1,5 +1,7 @@
 # Deployment (MariaDB)
 resource "kubernetes_deployment" "mariadb" {
+  wait_for_rollout = false
+
   metadata {
     name      = "mariadb"
     namespace = "default"
@@ -24,12 +26,13 @@ resource "kubernetes_deployment" "mariadb" {
       spec {
         container {
           name  = "mariadb"
-          image = "mariadb:latest" # Gunakan tag image yang spesifik
+          image = "mariadb:latest" # bisa ganti ke tag spesifik, misal "mariadb:12.0"
 
           port {
             container_port = 3306
           }
 
+          # Root password ambil dari Secret
           env {
             name = "MARIADB_ROOT_PASSWORD"
 
@@ -41,9 +44,27 @@ resource "kubernetes_deployment" "mariadb" {
             }
           }
 
+          # Izinkan root login dari host mana saja
+          env {
+            name  = "MARIADB_ROOT_HOST"
+            value = "%"
+          }
+
+          # Database awal yang dibuat
           env {
             name  = "MARIADB_DATABASE"
-            value = "ulabs"
+            value = "lita"
+          }
+
+          # User aplikasi untuk akses dari luar
+          env {
+            name  = "MARIADB_USER"
+            value = "enjel"
+          }
+
+          env {
+            name  = "MARIADB_PASSWORD"
+            value = "siska123!"
           }
 
           volume_mount {
@@ -79,7 +100,7 @@ resource "kubernetes_service" "mariadb" {
     port {
       port        = 3306
       target_port = 3306
-      node_port   = 30036 # Tentukan NodePort untuk akses eksternal
+      node_port   = 30036 # NodePort untuk akses eksternal
     }
 
     type = "NodePort"
